@@ -1,0 +1,54 @@
+model PricingRule {
+  id             String      @id @default(uuid())
+  serviceType    ServiceType @unique
+  baseCents      Int
+  perKgCents     Int
+  crossZoneCents Int
+  updatedAt      DateTime    @updatedAt
+
+  @@map("pricing_rules")
+}
+
+model Payment {
+  id                    String        @id @default(uuid())
+  shipmentId            String
+  attempt               Int           @default(1)
+  amountCents           Int
+  currency              String        @default("USD")
+  status                PaymentStatus @default(PENDING)
+  stripeSessionId       String?       @unique
+  checkoutUrl           String?
+  stripePaymentIntentId String?       @unique
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, attempt])
+  @@map("payments")
+}
+
+model StripeEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+
+  @@index([type])
+  @@map("stripe_events")
+}
+
+model CourierEarning {
+  id          String   @id @default(uuid())
+  shipmentId  String   @unique
+  courierId   String
+  amountCents Int
+  currency    String   @default("USD")
+  createdAt   DateTime @default(now())
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  courier  User     @relation(fields: [courierId], references: [id])
+
+  @@index([courierId, createdAt])
+  @@map("courier_earnings")
+}

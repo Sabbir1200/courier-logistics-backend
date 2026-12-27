@@ -1,0 +1,79 @@
+model Shipment {
+  id               String         @id @default(uuid())
+  trackingNumber   String         @unique
+  customerId       String
+  courierId        String?
+  originHubId      String
+  destinationHubId String
+  senderName       String
+  senderPhone      String
+  pickupAddress    String
+  recipientName    String
+  recipientPhone   String
+  deliveryAddress  String
+  description      String         @default("")
+  weightGrams      Int
+  serviceType      ServiceType    @default(STANDARD)
+  amountCents      Int
+  currency         String         @default("USD")
+  pickupAt         DateTime
+  status           ShipmentStatus @default(AWAITING_PAYMENT)
+  deliveryAttempts Int            @default(0)
+  version          Int            @default(1)
+  deletedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  customer       User             @relation("ShipmentCustomer", fields: [customerId], references: [id])
+  courier        User?            @relation("ShipmentCourier", fields: [courierId], references: [id])
+  originHub      Hub              @relation("OriginHub", fields: [originHubId], references: [id])
+  destinationHub Hub              @relation("DestinationHub", fields: [destinationHubId], references: [id])
+  events         ShipmentEvent[]
+  transfers      HubTransfer[]
+  payments       Payment[]
+  earning        CourierEarning?
+
+  @@index([customerId, status])
+  @@index([courierId, status])
+  @@index([originHubId, destinationHubId])
+  @@index([status, createdAt])
+  @@map("shipments")
+}
+
+model ShipmentEvent {
+  id         String         @id @default(uuid())
+  shipmentId String
+  actorId    String?
+  fromStatus ShipmentStatus?
+  status     ShipmentStatus
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  actor    User?    @relation("ShipmentEventActor", fields: [actorId], references: [id])
+
+  @@index([shipmentId, createdAt])
+  @@map("shipment_events")
+}
+
+model HubTransfer {
+  id         String    @id @default(uuid())
+  shipmentId String
+  fromHubId  String
+  toHubId    String
+  courierId  String?
+  departedAt DateTime?
+  arrivedAt  DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  fromHub  Hub      @relation("TransferFromHub", fields: [fromHubId], references: [id])
+  toHub    Hub      @relation("TransferToHub", fields: [toHubId], references: [id])
+  courier  User?    @relation("HubTransferCourier", fields: [courierId], references: [id])
+
+  @@index([shipmentId, departedAt])
+  @@index([fromHubId, toHubId])
+  @@map("hub_transfers")
+}

@@ -1,17 +1,19 @@
 import bcrypt from 'bcryptjs'
+import httpStatus from 'http-status'
 import { JwtPayload, SignOptions } from 'jsonwebtoken'
 import { Role, UserStatus } from '../../../generated/prisma/enums'
 import config from '../../config'
 import { prisma } from '../../lib/prisma'
+import { AppError } from '../../utils/AppError'
 import { jwtUtils } from '../../utils/jwt'
 import {
     ILoginUserPayload,
-    IRegisterPatientPayload,
+    IRegisterCustomerPayload,
     IRequestUser
 } from './auth.interface'
 
 
-const registerPatient = async (payload: IRegisterPatientPayload) => {
+const registerCustomer = async (payload: IRegisterCustomerPayload) => {
     const { name, password } = payload
     const email = payload.email.trim().toLowerCase()
 
@@ -20,28 +22,23 @@ const registerPatient = async (payload: IRegisterPatientPayload) => {
     })
 
     if (isUserExists) {
-        throw new Error('User with this email already exists')
+        throw new AppError(httpStatus.CONFLICT, 'User with this email already exists')
     }
 
     const hashedPassword = await bcrypt.hash(password, 8)
 
-    const createdUser = await prisma.user.create({
+    const user = await prisma.user.create({
         data: {
             name,
             email,
             password: hashedPassword,
-            role: Role.PATIENT,
+            role: Role.CUSTOMER,
             status: UserStatus.ACTIVE,
             emailVerified: false,
-            patient: {
-                create: { name, email },
-            },
         },
         omit: { password: true },
-        include: { patient: true },
     })
 
-    const { patient, ...user } = createdUser
     const jwtPayload = {
         userId: user.id,
         name: user.name,
@@ -63,7 +60,6 @@ const registerPatient = async (payload: IRegisterPatientPayload) => {
 
     return {
         user,
-        patient,
         accessToken,
         refreshToken
     }
@@ -78,21 +74,21 @@ const loginUser = async (payload: ILoginUserPayload) => {
     })
 
     if (!user) {
-        throw new Error('User not found')
+        throw new AppError(httpStatus.NOT_FOUND, 'User not found')
     }
 
     if (user.status === UserStatus.BLOCKED) {
-        throw new Error('User is blocked')
+        throw new AppError(httpStatus.FORBIDDEN, 'User is blocked')
     }
 
     if (user.isDeleted || user.status === UserStatus.DELETED) {
-        throw new Error('User is deleted')
+        throw new AppError(httpStatus.FORBIDDEN, 'User is deleted')
     }
 
     const isPasswordMatched = await bcrypt.compare(password, user.password)
 
     if (!isPasswordMatched) {
-        throw new Error('Invalid credentials')
+        throw new AppError(httpStatus.UNAUTHORIZED, 'Invalid credentials')
     }
 
     const jwtPayload = {
@@ -125,16 +121,13 @@ const getMe = async (user: IRequestUser) => {
         where: {
             id: user.userId,
         },
-        include: {
-            patient: true,
-        },
         omit: {
             password: true,
         },
     })
 
     if (!isUserExists) {
-        throw new Error('User not found')
+        throw new AppError(httpStatus.NOT_FOUND, 'User not found')
     }
 
     return isUserExists
@@ -144,7 +137,7 @@ const refreshToken = async (token: string) => {
     const verifiedRefreshToken = jwtUtils.verifyToken(token, config.jwt_refresh_secret)
 
     if (!verifiedRefreshToken.success || !verifiedRefreshToken.data) {
-        throw new Error(config.node_env === 'development' ? verifiedRefreshToken.error : 'Invalid refresh token')
+        throw new AppError(httpStatus.UNAUTHORIZED, config.node_env === 'development' ? verifiedRefreshToken.error : 'Invalid refresh token')
     }
 
     const data = verifiedRefreshToken.data as JwtPayload
@@ -154,7 +147,7 @@ const refreshToken = async (token: string) => {
     })
 
     if (!user || user.isDeleted || user.status !== UserStatus.ACTIVE) {
-        throw new Error('User is inactive or not found')
+        throw new AppError(httpStatus.UNAUTHORIZED, 'User is inactive or not found')
     }
 
     const jwtPayload = {
@@ -185,7 +178,7 @@ const refreshToken = async (token: string) => {
 
 
 export const AuthService = {
-    registerPatient,
+    registerCustomer,
     loginUser,
     getMe,
     refreshToken

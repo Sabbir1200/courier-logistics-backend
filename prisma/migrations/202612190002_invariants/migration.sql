@@ -1,0 +1,12 @@
+-- Reconstructed migration.
+--
+-- This migration originally added the data-integrity invariants (unique indexes on
+-- users.email, zones.code, zones.name, hubs.code, shipments.trackingNumber,
+-- payments.stripeSessionId, payments.stripePaymentIntentId, pricing_rules.serviceType,
+-- sessions.token, accounts(providerId, accountId), courier_earnings.shipmentId).
+--
+-- Those indexes are now declared directly in prisma/schema/*.prisma, so the
+-- 202612190001_init migration already creates them. The database was verified to
+-- contain no check constraints, triggers or functions beyond the Prisma schema,
+-- so this migration is intentionally a no-op. It is kept under its original name
+-- so the local migration history matches the applied rows in _prisma_migrations.
