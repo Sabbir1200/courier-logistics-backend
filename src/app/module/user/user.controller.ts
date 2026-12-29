@@ -1,41 +1,47 @@
-import { Request, Response } from 'express'
-import httpStatus from 'http-status'
-import { AppError } from '../../utils/AppError'
-import { catchAsync } from '../../utils/catchAsync'
-import { sendResponse } from '../../utils/sendResponse'
-import { UserService } from './user.service'
+import type { Request, Response } from "express";
+import httpStatus from "http-status";
+import { AppError } from "../../utils/AppError";
+import { catchAsync } from "../../utils/catchAsync";
+import { sendResponse } from "../../utils/sendResponse";
+import { UserService } from "./user.service";
 
 const getMyProfile = catchAsync(async (req: Request, res: Response) => {
-    if (!req.user) {
-        throw new AppError(httpStatus.UNAUTHORIZED, 'User information is missing in the request')
-    }
+	if (!req.user) {
+		throw new AppError(
+			httpStatus.UNAUTHORIZED,
+			"User information is missing in the request",
+		);
+	}
 
-    const result = await UserService.getMyProfile(req.user.userId)
+	const result = await UserService.getMyProfile(req.user.userId);
 
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: 'Profile fetched successfully',
-        data: result,
-    })
-})
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Profile fetched successfully",
+		data: result,
+	});
+});
 
 const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
-    if (!req.user) {
-        throw new AppError(httpStatus.UNAUTHORIZED, 'User information is missing in the request')
-    }
+	if (!req.user) {
+		throw new AppError(
+			httpStatus.UNAUTHORIZED,
+			"User information is missing in the request",
+		);
+	}
 
-    const result = await UserService.updateMyProfile(req.user.userId, req.body)
+	const result = await UserService.updateMyProfile(req.user.userId, req.body);
 
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: 'Profile updated successfully',
-        data: result,
-    })
-})
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Profile updated successfully",
+		data: result,
+	});
+});
 
 export const UserController = {
-    getMyProfile,
-    updateMyProfile,
-}
+	getMyProfile,
+	updateMyProfile,
+};

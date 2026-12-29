@@ -14,6 +14,7 @@ const router = Router();
 // Public: called by the payment provider, authenticated by the shared secret header.
 router.post(
 	"/webhook",
+	PaymentController.assertWebhookSecret,
 	validateRequest(webhookSchema),
 	PaymentController.webhook,
 );

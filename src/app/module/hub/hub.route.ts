@@ -8,7 +8,7 @@ import {
 	hubSchema,
 	hubUpdateSchema,
 	pricingSchema,
-	serviceTypeSchema,
+	serviceTypeParamsSchema,
 	zoneListSchema,
 	zoneSchema,
 } from "./hub.validation";
@@ -57,7 +57,7 @@ router.get("/pricing", HubController.pricing);
 router.put(
 	"/pricing/:serviceType",
 	adminOnly,
-	validateRequest(serviceTypeSchema, "params"),
+	validateRequest(serviceTypeParamsSchema, "params"),
 	validateRequest(pricingSchema),
 	HubController.setPricing,
 );

@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { PaymentStatus } from "../../../generated/prisma/enums";
 import { paginationSchema } from "../../utils/pagination";
+import { optionalEnum } from "../../utils/validation";
 
 export const initiatePaymentSchema = z.object({
 	shipmentId: z.string().trim().min(1, "shipmentId is required"),
 });
 
 export const paymentListSchema = paginationSchema.extend({
-	status: z.enum(PaymentStatus).optional(),
+	status: optionalEnum(z.enum(PaymentStatus)),
 });
 
 /** Subset of the Stripe webhook payload the service actually reads. */

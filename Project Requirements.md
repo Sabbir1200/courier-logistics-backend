@@ -9,34 +9,34 @@ scoped by role (customer → own shipments, courier → assigned shipments, admi
 
 ## Authentication
 
-| Method | Path | Access |
-|---|---|---|
-| POST | `/api/v1/auth/register` | public (creates a CUSTOMER) |
-| POST | `/api/v1/auth/login` | public |
-| POST | `/api/v1/auth/refresh-token` | refresh cookie |
-| GET | `/api/v1/auth/me` | any logged-in user |
+| Method | Path                         | Access                      |
+| ------ | ---------------------------- | --------------------------- |
+| POST   | `/api/v1/auth/register`      | public (creates a CUSTOMER) |
+| POST   | `/api/v1/auth/login`         | public                      |
+| POST   | `/api/v1/auth/refresh-token` | refresh cookie              |
+| GET    | `/api/v1/auth/me`            | any logged-in user          |
 
 ## User / Profile
 
-| Method | Path | Access |
-|---|---|---|
-| GET | `/api/v1/users/me` | any |
-| PATCH | `/api/v1/users/me` | any |
+| Method | Path               | Access |
+| ------ | ------------------ | ------ |
+| GET    | `/api/v1/users/me` | any    |
+| PATCH  | `/api/v1/users/me` | any    |
 
 ## Shipments (core resource)
 
-| Method | Path | Access | Notes |
-|---|---|---|---|
-| POST | `/api/v1/shipments` | CUSTOMER, ADMIN | price computed from PricingRule, status `AWAITING_PAYMENT` |
-| GET | `/api/v1/shipments` | any (scoped) | `?page=1&limit=10&status=&serviceType=&q=` |
-| GET | `/api/v1/shipments/search?q=` | any (scoped) | tracking no., sender/recipient name & phone |
-| GET | `/api/v1/shipments/my-assigned` | COURIER, ADMIN | `?status=` |
-| GET | `/api/v1/shipments/:id` | any (scoped) | timeline, transfers, payments |
-| PATCH | `/api/v1/shipments/:id` | CUSTOMER, ADMIN | only while `AWAITING_PAYMENT`; re-prices if hubs/weight/service changed |
-| DELETE | `/api/v1/shipments/:id` | CUSTOMER, ADMIN | soft delete |
-| POST | `/api/v1/shipments/:id/assign` | ADMIN | body `{ courierId }` |
-| PATCH | `/api/v1/shipments/:id/status` | COURIER (assigned), ADMIN | body `{ status, note? }` — state machine enforced |
-| POST | `/api/v1/shipments/:id/cancel` | CUSTOMER, ADMIN | only before `PICKED_UP` |
+| Method | Path                            | Access                    | Notes                                                                   |
+| ------ | ------------------------------- | ------------------------- | ----------------------------------------------------------------------- |
+| POST   | `/api/v1/shipments`             | CUSTOMER, ADMIN           | price computed from PricingRule, status `AWAITING_PAYMENT`              |
+| GET    | `/api/v1/shipments`             | any (scoped)              | `?page=1&limit=10&status=&serviceType=&q=`                              |
+| GET    | `/api/v1/shipments/search?q=`   | any (scoped)              | tracking no., sender/recipient name & phone                             |
+| GET    | `/api/v1/shipments/my-assigned` | COURIER, ADMIN            | `?status=`                                                              |
+| GET    | `/api/v1/shipments/:id`         | any (scoped)              | timeline, transfers, payments                                           |
+| PATCH  | `/api/v1/shipments/:id`         | CUSTOMER, ADMIN           | only while `AWAITING_PAYMENT`; re-prices if hubs/weight/service changed |
+| DELETE | `/api/v1/shipments/:id`         | CUSTOMER, ADMIN           | soft delete                                                             |
+| POST   | `/api/v1/shipments/:id/assign`  | ADMIN                     | body `{ courierId }`                                                    |
+| PATCH  | `/api/v1/shipments/:id/status`  | COURIER (assigned), ADMIN | body `{ status, note? }` — state machine enforced                       |
+| POST   | `/api/v1/shipments/:id/cancel`  | CUSTOMER, ADMIN           | only before `PICKED_UP`                                                 |
 
 ### Shipment state machine
 
@@ -54,12 +54,12 @@ Courier earns 80% of the shipment amount on `DELIVERED`.
 
 ## Payments
 
-| Method | Path | Access | Notes |
-|---|---|---|---|
-| POST | `/api/v1/payments/initiate` | CUSTOMER, ADMIN | body `{ shipmentId }`; reuses a pending attempt |
-| POST | `/api/v1/payments/webhook` | public | `x-webhook-secret` header; idempotent via `stripe_events` |
-| GET | `/api/v1/payments/:id` | owner, ADMIN | |
-| GET | `/api/v1/payments/shipment/:shipmentId` | owner, ADMIN | payment attempts |
+| Method | Path                                    | Access          | Notes                                                     |
+| ------ | --------------------------------------- | --------------- | --------------------------------------------------------- |
+| POST   | `/api/v1/payments/initiate`             | CUSTOMER, ADMIN | body `{ shipmentId }`; reuses a pending attempt           |
+| POST   | `/api/v1/payments/webhook`              | public          | `x-webhook-secret` header; idempotent via `stripe_events` |
+| GET    | `/api/v1/payments/:id`                  | owner, ADMIN    |                                                           |
+| GET    | `/api/v1/payments/shipment/:shipmentId` | owner, ADMIN    | payment attempts                                          |
 
 Supported webhook events: `checkout.session.completed`, `payment_intent.succeeded`
 (mark PAID and move the shipment to `PICKUP_REQUESTED`),
@@ -67,30 +67,30 @@ Supported webhook events: `checkout.session.completed`, `payment_intent.succeede
 
 ## Admin
 
-| Method | Path | Access |
-|---|---|---|
-| GET | `/api/v1/admin/users` | ADMIN — `?role=&status=&q=` |
-| PATCH | `/api/v1/admin/users/:id/role` | ADMIN |
-| PATCH | `/api/v1/admin/users/:id/status` | ADMIN |
-| PATCH | `/api/v1/admin/users/:id/active` | ADMIN |
-| DELETE | `/api/v1/admin/users/:id` | ADMIN (archive) |
-| GET | `/api/v1/admin/dashboard-stats` | ADMIN (alias: `/dashboard`) |
-| GET | `/api/v1/admin/audit-logs` | ADMIN (alias: `/logs`) |
-| GET | `/api/v1/admin/couriers/:id/earnings` | ADMIN |
+| Method | Path                                  | Access                      |
+| ------ | ------------------------------------- | --------------------------- |
+| GET    | `/api/v1/admin/users`                 | ADMIN — `?role=&status=&q=` |
+| PATCH  | `/api/v1/admin/users/:id/role`        | ADMIN                       |
+| PATCH  | `/api/v1/admin/users/:id/status`      | ADMIN                       |
+| PATCH  | `/api/v1/admin/users/:id/active`      | ADMIN                       |
+| DELETE | `/api/v1/admin/users/:id`             | ADMIN (archive)             |
+| GET    | `/api/v1/admin/dashboard-stats`       | ADMIN (alias: `/dashboard`) |
+| GET    | `/api/v1/admin/audit-logs`            | ADMIN (alias: `/logs`)      |
+| GET    | `/api/v1/admin/couriers/:id/earnings` | ADMIN                       |
 
 ## Zones, Hubs & Pricing (admin)
 
-| Method | Path | Access |
-|---|---|---|
-| GET | `/api/v1/zones` | ADMIN |
-| POST | `/api/v1/zones` | ADMIN |
-| DELETE | `/api/v1/zones/:id` | ADMIN |
-| GET | `/api/v1/hubs` | ADMIN — `?zoneId=&q=` |
-| POST | `/api/v1/hubs` | ADMIN |
-| PATCH | `/api/v1/hubs/:id` | ADMIN |
-| DELETE | `/api/v1/hubs/:id` | ADMIN |
-| GET | `/api/v1/pricing` | public |
-| PUT | `/api/v1/pricing/:serviceType` | ADMIN |
+| Method | Path                           | Access                |
+| ------ | ------------------------------ | --------------------- |
+| GET    | `/api/v1/zones`                | ADMIN                 |
+| POST   | `/api/v1/zones`                | ADMIN                 |
+| DELETE | `/api/v1/zones/:id`            | ADMIN                 |
+| GET    | `/api/v1/hubs`                 | ADMIN — `?zoneId=&q=` |
+| POST   | `/api/v1/hubs`                 | ADMIN                 |
+| PATCH  | `/api/v1/hubs/:id`             | ADMIN                 |
+| DELETE | `/api/v1/hubs/:id`             | ADMIN                 |
+| GET    | `/api/v1/pricing`              | public                |
+| PUT    | `/api/v1/pricing/:serviceType` | ADMIN                 |
 
 ## Env additions
 

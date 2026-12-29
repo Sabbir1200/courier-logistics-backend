@@ -1,16 +1,16 @@
 import { timingSafeEqual } from "node:crypto";
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
 import type { z } from "zod";
 import config from "../../config";
 import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
-import type { Page } from "../../utils/pagination";
 import { sendResponse } from "../../utils/sendResponse";
 import type { Actor } from "../shipment/shipment.service";
 import { PaymentService } from "./payment.service";
 import type {
 	initiatePaymentSchema,
+	paymentListSchema,
 	webhookSchema,
 } from "./payment.validation";
 
@@ -28,15 +28,22 @@ const idParam = (req: Request, name = "id") => {
 	return Array.isArray(value) ? value[0] : value;
 };
 
-const assertWebhookSecret = (req: Request) => {
-	const expected = config.payment_webhook_secret;
-	if (!expected) return; // unset in development: accept and log
-	const provided = req.header("x-webhook-secret") ?? "";
-	const a = Buffer.from(provided);
-	const b = Buffer.from(expected);
-	if (a.length !== b.length || !timingSafeEqual(a, b))
-		throw new AppError(httpStatus.UNAUTHORIZED, "Invalid webhook secret");
-};
+const assertWebhookSecret = catchAsync(
+	async (req: Request, _res: Response, next: NextFunction) => {
+		const expected = config.payment_webhook_secret;
+		if (!expected)
+			throw new AppError(
+				httpStatus.INTERNAL_SERVER_ERROR,
+				"Payment webhook secret is not configured",
+			);
+		const provided = req.header("x-webhook-secret") ?? "";
+		const a = Buffer.from(provided);
+		const b = Buffer.from(expected);
+		if (a.length !== b.length || !timingSafeEqual(a, b))
+			throw new AppError(httpStatus.UNAUTHORIZED, "Invalid webhook secret");
+		next();
+	},
+);
 
 const initiate = catchAsync(async (req: Request, res: Response) => {
 	const result = await PaymentService.initiate(
@@ -52,7 +59,6 @@ const initiate = catchAsync(async (req: Request, res: Response) => {
 });
 
 const webhook = catchAsync(async (req: Request, res: Response) => {
-	assertWebhookSecret(req);
 	const result = await PaymentService.webhook(
 		req.body as z.infer<typeof webhookSchema>,
 	);
@@ -75,7 +81,7 @@ const getOne = catchAsync(async (req: Request, res: Response) => {
 });
 
 const listByShipment = catchAsync(async (req: Request, res: Response) => {
-	const q = req.validatedQuery as Page;
+	const q = req.validatedQuery as z.infer<typeof paymentListSchema>;
 	const { items, page, limit, total, totalPages } =
 		await PaymentService.listForShipment(
 			actor(req),
@@ -91,4 +97,10 @@ const listByShipment = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
-export const PaymentController = { initiate, webhook, getOne, listByShipment };
+export const PaymentController = {
+	assertWebhookSecret,
+	initiate,
+	webhook,
+	getOne,
+	listByShipment,
+};

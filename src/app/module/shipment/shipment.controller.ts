@@ -3,13 +3,13 @@ import httpStatus from "http-status";
 import type { z } from "zod";
 import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
-import type { Page } from "../../utils/pagination";
 import { sendResponse } from "../../utils/sendResponse";
 import { type Actor, ShipmentService } from "./shipment.service";
 import type {
 	assignCourierSchema,
 	cancelShipmentSchema,
 	createShipmentSchema,
+	myAssignedSchema,
 	shipmentListSchema,
 	shipmentSearchSchema,
 	updateShipmentSchema,
@@ -70,7 +70,7 @@ const search = catchAsync(async (req: Request, res: Response) => {
 });
 
 const myAssigned = catchAsync(async (req: Request, res: Response) => {
-	const q = req.validatedQuery as Page & { status?: never };
+	const q = req.validatedQuery as z.infer<typeof myAssignedSchema>;
 	const { items, page, limit, total, totalPages } =
 		await ShipmentService.myAssigned(actor(req).userId, q);
 	sendResponse(res, {

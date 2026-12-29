@@ -10,11 +10,12 @@ import config from "../../config";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { audit } from "../../utils/audit";
-import { type Page, paginated, pagination } from "../../utils/pagination";
+import { paginated, pagination } from "../../utils/pagination";
 import { serializable } from "../../utils/transaction";
 import type { Actor } from "../shipment/shipment.service";
 import type {
 	initiatePaymentSchema,
+	paymentListSchema,
 	webhookSchema,
 } from "./payment.validation";
 
@@ -231,7 +232,11 @@ export const PaymentService = {
 		return payment;
 	},
 
-	async listForShipment(actor: Actor, shipmentId: string, q: Page) {
+	async listForShipment(
+		actor: Actor,
+		shipmentId: string,
+		q: z.infer<typeof paymentListSchema>,
+	) {
 		const shipment = await prisma.shipment.findFirst({
 			where: { id: shipmentId, deletedAt: null },
 			select: { customerId: true },
@@ -240,7 +245,10 @@ export const PaymentService = {
 		if (shipment.customerId !== actor.userId && actor.role !== Role.ADMIN)
 			throw new AppError(403, "You cannot view these payments");
 
-		const where: Prisma.PaymentWhereInput = { shipmentId };
+		const where: Prisma.PaymentWhereInput = {
+			shipmentId,
+			...(q.status ? { status: q.status } : {}),
+		};
 		const [items, total] = await prisma.$transaction([
 			prisma.payment.findMany({
 				where,

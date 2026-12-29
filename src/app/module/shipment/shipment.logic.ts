@@ -48,6 +48,8 @@ export const COURIER_STATUSES: ShipmentStatus[] = [
 	ShipmentStatus.OUT_FOR_DELIVERY,
 	ShipmentStatus.DELIVERY_FAILED,
 	ShipmentStatus.DELIVERED,
+	ShipmentStatus.RETURN_IN_TRANSIT,
+	ShipmentStatus.RETURNED,
 ];
 
 /** Customer can cancel only before the parcel has been picked up. */

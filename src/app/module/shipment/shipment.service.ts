@@ -215,6 +215,7 @@ export const ShipmentService = {
 							{ recipientName: { contains: q.q, mode: "insensitive" } },
 							{ recipientPhone: { contains: q.q, mode: "insensitive" } },
 							{ senderName: { contains: q.q, mode: "insensitive" } },
+							{ senderPhone: { contains: q.q, mode: "insensitive" } },
 						],
 					}
 				: {}),

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ServiceType, ShipmentStatus } from "../../../generated/prisma/enums";
 import { paginationSchema } from "../../utils/pagination";
+import { optionalEnum, optionalString } from "../../utils/validation";
 
 const phone = z
 	.string()
@@ -54,12 +55,12 @@ export const updateShipmentSchema = z
 	});
 
 export const shipmentListSchema = paginationSchema.extend({
-	status: z.enum(ShipmentStatus).optional(),
-	serviceType: z.enum(ServiceType).optional(),
-	originHubId: z.string().trim().min(1).optional(),
-	destinationHubId: z.string().trim().min(1).optional(),
-	courierId: z.string().trim().min(1).optional(),
-	q: z.string().trim().min(1).optional(),
+	status: optionalEnum(z.enum(ShipmentStatus)),
+	serviceType: optionalEnum(z.enum(ServiceType)),
+	originHubId: optionalString(),
+	destinationHubId: optionalString(),
+	courierId: optionalString(),
+	q: optionalString(),
 });
 
 export const shipmentSearchSchema = paginationSchema.extend({
@@ -67,7 +68,7 @@ export const shipmentSearchSchema = paginationSchema.extend({
 });
 
 export const myAssignedSchema = paginationSchema.extend({
-	status: z.enum(ShipmentStatus).optional(),
+	status: optionalEnum(z.enum(ShipmentStatus)),
 });
 
 export const assignCourierSchema = z.object({

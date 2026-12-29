@@ -2,32 +2,32 @@ Courier & Logistics Management Platform
 Category: Logistics / Operations
 
 Customer
-   │
-   ▼
+│
+▼
 Create Shipment
-   │
-   ▼
+│
+▼
 Pickup Request
-   │
-   ▼
+│
+▼
 Courier Assigned
-   │
-   ▼
+│
+▼
 Parcel Picked Up
-   │
-   ▼
+│
+▼
 Origin Hub
-   │
-   ▼
+│
+▼
 Transit / Hub Transfer
-   │
-   ▼
+│
+▼
 Destination Hub
-   │
-   ▼
+│
+▼
 Out for Delivery
-   │
-   ▼
+│
+▼
 Delivered
 
 #Possible features

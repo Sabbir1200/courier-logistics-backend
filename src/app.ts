@@ -25,10 +25,7 @@ app.use(
 	}),
 );
 
-// Enable URL-encoded form data parsing
 app.use(express.urlencoded({ extended: true }));
-
-// Middleware to parse JSON bodies
 app.use(express.json());
 app.use(cookieParser());
 
@@ -39,15 +36,16 @@ app.use("/api/v1/payments", PaymentRoutes);
 app.use("/api/v1", HubRoutes);
 app.use("/api/v1/admin", AdminRoutes);
 
-// Basic route
-app.get("/", async (req: Request, res: Response) => {
+app.get("/", async (_req: Request, res: Response) => {
 	res.status(httpStatus.OK).json({
 		success: true,
+		statusCode: httpStatus.OK,
 		message: "Welcome to Courier & Logistics Management Platform",
+		data: null,
 	});
 });
 
-app.use(globalErrorHandler);
 app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;
