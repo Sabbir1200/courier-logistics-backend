@@ -129,6 +129,7 @@ export const HubService = {
 					where: {
 						OR: [{ originHubId: id }, { destinationHubId: id }],
 						status: { notIn: terminalStatuses },
+						deletedAt: null,
 					},
 				})
 			)

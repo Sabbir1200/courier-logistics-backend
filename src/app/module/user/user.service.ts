@@ -1,4 +1,5 @@
 import httpStatus from "http-status";
+import { deleteImageByUrl, uploadImageBuffer } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import type { IUpdateProfilePayload } from "./user.interface";
@@ -101,7 +102,39 @@ const updateMyProfile = async (
 	});
 };
 
+const uploadAvatar = async (userId: string, file: Express.Multer.File) => {
+	const existingUser = await prisma.user.findUnique({
+		where: { id: userId },
+		select: { profilePhoto: true, isDeleted: true },
+	});
+
+	if (!existingUser || existingUser.isDeleted) {
+		throw new AppError(httpStatus.NOT_FOUND, "User not found");
+	}
+
+	// Upload first: the existing avatar is untouched if Cloudinary fails.
+	const uploaded = await uploadImageBuffer(file.buffer, {
+		folder: "courier/avatars",
+	});
+
+	const updated = await prisma.user
+		.update({
+			where: { id: userId },
+			data: { profilePhoto: uploaded.secure_url },
+			select: userSelect,
+		})
+		.catch(async (error: unknown) => {
+			await deleteImageByUrl(uploaded.secure_url);
+			throw error;
+		});
+
+	// Best-effort cleanup of the previous Cloudinary asset after a successful save.
+	await deleteImageByUrl(existingUser.profilePhoto);
+	return updated;
+};
+
 export const UserService = {
 	getMyProfile,
 	updateMyProfile,
+	uploadAvatar,
 };

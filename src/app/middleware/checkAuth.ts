@@ -16,6 +16,7 @@ declare global {
 				name: string;
 				userId: string;
 				role: Role;
+				sessionId: string;
 			};
 			validatedQuery?: unknown;
 			validatedParams?: unknown;
@@ -48,8 +49,8 @@ export const auth = (...requiredRoles: Role[]) => {
 				throw new AppError(httpStatus.UNAUTHORIZED, verifiedToken.error);
 			}
 
-			const { userId } = verifiedToken.data as JwtPayload;
-			if (!userId) {
+			const { userId, sessionId, type } = verifiedToken.data as JwtPayload;
+			if (!userId || type !== "access" || typeof sessionId !== "string") {
 				throw new AppError(httpStatus.UNAUTHORIZED, "Invalid access token");
 			}
 
@@ -71,6 +72,24 @@ export const auth = (...requiredRoles: Role[]) => {
 				);
 			}
 
+			// An access token is only valid while its backing session is active.
+			const session = await prisma.session.findFirst({
+				where: {
+					id: sessionId,
+					userId: user.id,
+					revokedAt: null,
+					expiresAt: { gt: new Date() },
+				},
+				select: { id: true },
+			});
+
+			if (!session) {
+				throw new AppError(
+					httpStatus.UNAUTHORIZED,
+					"Session expired or revoked. Please log in again.",
+				);
+			}
+
 			// Check permissions against the current role in the database, not the
 			// role baked into the token when it was issued.
 			if (requiredRoles.length && !requiredRoles.includes(user.role)) {
@@ -85,6 +104,7 @@ export const auth = (...requiredRoles: Role[]) => {
 				name: user.name,
 				userId: user.id,
 				role: user.role,
+				sessionId: session.id,
 			};
 
 			next();

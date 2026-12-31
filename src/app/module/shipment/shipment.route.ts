@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Role } from "../../../generated/prisma/enums";
 import { auth } from "../../middleware/checkAuth";
+import { uploadSingleImage } from "../../middleware/upload";
 import { validateRequest } from "../../utils/validateRequest";
 import { ShipmentController } from "./shipment.controller";
 import {
@@ -67,6 +68,12 @@ router.patch(
 	auth(Role.COURIER, Role.ADMIN),
 	validateRequest(updateStatusSchema),
 	ShipmentController.status,
+);
+router.post(
+	"/:id/delivery-proof",
+	auth(Role.COURIER),
+	uploadSingleImage("image"),
+	ShipmentController.deliveryProof,
 );
 router.post(
 	"/:id/cancel",

@@ -12,18 +12,21 @@ model Notification {
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  token     String   @unique
+  id        String    @id @default(uuid())
+  /// SHA-256 hash of the current refresh token (never the raw token).
+  token     String    @unique
   expiresAt DateTime
+  /// Null while active; set when logged out, rotated out, or revoked.
+  revokedAt DateTime?
   ipAddress String?
   userAgent String?
   userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@index([userId, revokedAt])
   @@map("sessions")
 }
 

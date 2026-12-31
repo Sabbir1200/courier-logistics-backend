@@ -31,7 +31,7 @@ const REQUIRED_SCHEMA: Record<string, string[]> = {
 	payments: ["id", "shipmentId", "status"],
 	stripe_events: ["id", "type"],
 	courier_earnings: ["id", "shipmentId", "courierId", "amountCents"],
-	sessions: ["id", "userId", "token", "expiresAt"],
+	sessions: ["id", "userId", "token", "expiresAt", "revokedAt"],
 	accounts: ["id", "userId", "providerId", "accountId"],
 	verifications: ["id", "identifier", "value", "expiresAt"],
 	notifications: ["id", "userId", "message"],

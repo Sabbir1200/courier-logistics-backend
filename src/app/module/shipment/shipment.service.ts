@@ -6,6 +6,7 @@ import {
 	ShipmentStatus,
 	UserStatus,
 } from "../../../generated/prisma/enums";
+import { deleteImageByUrl, uploadImageBuffer } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { audit } from "../../utils/audit";
@@ -114,10 +115,14 @@ async function loadHubs(
 ) {
 	if (originHubId === destinationHubId)
 		throw new AppError(400, "Origin and destination hub cannot be the same");
-	const [origin, destination] = await Promise.all([
-		tx.hub.findFirst({ where: { id: originHubId, deletedAt: null } }),
-		tx.hub.findFirst({ where: { id: destinationHubId, deletedAt: null } }),
-	]);
+	// Interactive transactions share a single connection, so queries must be
+	// awaited sequentially (Promise.all pipelines on the same pg client).
+	const origin = await tx.hub.findFirst({
+		where: { id: originHubId, deletedAt: null },
+	});
+	const destination = await tx.hub.findFirst({
+		where: { id: destinationHubId, deletedAt: null },
+	});
 	if (!origin) throw new AppError(404, "Origin hub not found");
 	if (!destination) throw new AppError(404, "Destination hub not found");
 	return { origin, destination };
@@ -473,6 +478,80 @@ export const ShipmentService = {
 			});
 			return updated;
 		}),
+
+	/** Uploads a delivery proof photo as a shipment timeline event. */
+	uploadDeliveryProof: async (
+		actor: Actor,
+		id: string,
+		file: Express.Multer.File,
+	) => {
+		const assertAuthorized = (shipment: {
+			courierId: string | null;
+			status: ShipmentStatus;
+		}) => {
+			if (actor.role !== Role.COURIER)
+				throw new AppError(
+					403,
+					"Only the assigned courier can upload delivery proof",
+				);
+			if (shipment.courierId !== actor.userId)
+				throw new AppError(403, "This shipment is not assigned to you");
+			if (
+				shipment.status !== ShipmentStatus.OUT_FOR_DELIVERY &&
+				shipment.status !== ShipmentStatus.DELIVERED
+			)
+				throw new AppError(
+					409,
+					`Delivery proof can only be uploaded when the shipment is OUT_FOR_DELIVERY or DELIVERED (current: ${shipment.status})`,
+				);
+		};
+
+		const shipment = await prisma.shipment.findFirst({
+			where: { id, deletedAt: null },
+		});
+		if (!shipment) throw new AppError(404, "Shipment not found");
+		assertAuthorized(shipment);
+
+		// Keep the external upload outside the DB transaction.
+		const uploaded = await uploadImageBuffer(file.buffer, {
+			folder: "courier/delivery-proofs",
+		});
+
+		try {
+			return await serializable(async (tx) => {
+				const current = await tx.shipment.findFirst({
+					where: { id, deletedAt: null },
+				});
+				if (!current) throw new AppError(404, "Shipment not found");
+				assertAuthorized(current);
+
+				await tx.shipmentEvent.create({
+					data: {
+						shipmentId: id,
+						actorId: actor.userId,
+						fromStatus: current.status,
+						status: current.status,
+						note: `Delivery proof: ${uploaded.secure_url}`,
+					},
+				});
+				await audit(
+					tx,
+					actor.userId,
+					"DELIVERY_PROOF_UPLOADED",
+					"Shipment",
+					id,
+					{ url: uploaded.secure_url },
+				);
+				return tx.shipment.findUniqueOrThrow({
+					where: { id },
+					include: detailInclude,
+				});
+			});
+		} catch (error) {
+			await deleteImageByUrl(uploaded.secure_url);
+			throw error;
+		}
+	},
 
 	cancel: (
 		actor: Actor,

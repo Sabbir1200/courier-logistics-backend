@@ -9,12 +9,20 @@ scoped by role (customer → own shipments, courier → assigned shipments, admi
 
 ## Authentication
 
-| Method | Path                         | Access                      |
-| ------ | ---------------------------- | --------------------------- |
-| POST   | `/api/v1/auth/register`      | public (creates a CUSTOMER) |
-| POST   | `/api/v1/auth/login`         | public                      |
-| POST   | `/api/v1/auth/refresh-token` | refresh cookie              |
-| GET    | `/api/v1/auth/me`            | any logged-in user          |
+| Method | Path                           | Access                                                                                |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/auth/register`        | public (creates a CUSTOMER)                                                           |
+| POST   | `/api/v1/auth/login`           | public                                                                                |
+| POST   | `/api/v1/auth/refresh-token`   | refresh cookie                                                                        |
+| GET    | `/api/v1/auth/me`              | any logged-in user                                                                    |
+| POST   | `/api/v1/auth/forgot-password` | public, body `{ email }` - sends 6-digit OTP by email                                 |
+| POST   | `/api/v1/auth/verify-otp`      | public, body `{ email, otp }`                                                         |
+| POST   | `/api/v1/auth/reset-password`  | public, body `{ email, otp, newPassword }` - OTP is single-use                        |
+| POST   | `/api/v1/auth/google`          | public, body `{ idToken }` - verifies Google ID token, signs in or registers CUSTOMER |
+
+Welcome email (`template/welcome.ejs`) is sent on registration and Google account creation;
+password-reset OTP email (`template/forgot-password.ejs`) is sent on forgot-password.
+OTP hashes are stored in `verifications` with a 5-minute expiry (configurable) and a 60-second resend cooldown (Redis-backed when `REDIS_URL` is set).
 
 ## User / Profile
 
@@ -97,4 +105,16 @@ Supported webhook events: `checkout.session.completed`, `payment_intent.succeede
 ```
 PAYMENT_CHECKOUT_BASE_URL=https://checkout.example.com/session
 PAYMENT_WEBHOOK_SECRET=change-me
+
+OTP_EXPIRY_MINUTES=10
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=
+GOOGLE_CLIENT_ID=
+REDIS_URL=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 ```

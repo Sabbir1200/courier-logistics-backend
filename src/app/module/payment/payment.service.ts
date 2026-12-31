@@ -48,9 +48,18 @@ const paymentSelect = {
 
 async function markPaid(
 	tx: Prisma.TransactionClient,
-	payment: { id: string; shipmentId: string; attempt: number },
+	payment: {
+		id: string;
+		shipmentId: string;
+		attempt: number;
+		status: PaymentStatus;
+	},
 	paymentIntentId?: string,
 ) {
+	// Different event ids can refer to the same payment (e.g. checkout.session.completed
+	// and payment_intent.succeeded). Keep the original paidAt timestamp.
+	if (payment.status === PaymentStatus.PAID) return;
+
 	await tx.payment.update({
 		where: { id: payment.id },
 		data: {

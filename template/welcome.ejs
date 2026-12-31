@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to Courier &amp; Logistics</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:10px;padding:32px;">
+            <tr>
+              <td>
+                <h1 style="margin:0 0 16px;font-size:24px;color:#111827;">Welcome aboard, <%= name %>!</h1>
+                <p style="margin:0 0 16px;line-height:1.6;font-size:15px;">
+                  Your account (<strong><%= email %></strong>) has been created on the Courier &amp; Logistics Management Platform.
+                </p>
+                <p style="margin:0 0 24px;line-height:1.6;font-size:15px;">
+                  You can now create shipments, track parcels in real time, and manage deliveries from your dashboard.
+                </p>
+                <p style="margin:0 0 24px;">
+                  <a href="<%= frontendUrl %>/login" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:15px;font-weight:bold;">
+                    Go to your dashboard
+                  </a>
+                </p>
+                <p style="margin:0;line-height:1.5;font-size:13px;color:#6b7280;">
+                  If you did not create this account, please ignore this email or contact <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

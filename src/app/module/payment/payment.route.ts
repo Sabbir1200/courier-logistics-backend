@@ -27,14 +27,10 @@ router.post(
 );
 router.get(
 	"/shipment/:shipmentId",
-	auth(Role.CUSTOMER, Role.COURIER, Role.ADMIN),
+	auth(Role.CUSTOMER, Role.ADMIN),
 	validateRequest(paymentListSchema, "query"),
 	PaymentController.listByShipment,
 );
-router.get(
-	"/:id",
-	auth(Role.CUSTOMER, Role.COURIER, Role.ADMIN),
-	PaymentController.getOne,
-);
+router.get("/:id", auth(Role.CUSTOMER, Role.ADMIN), PaymentController.getOne);
 
 export const PaymentRoutes = router;

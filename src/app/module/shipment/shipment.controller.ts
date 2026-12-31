@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import httpStatus from "http-status";
 import type { z } from "zod";
+import { requireImageFile } from "../../middleware/upload";
 import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
@@ -158,6 +159,21 @@ const cancel = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const deliveryProof = catchAsync(async (req: Request, res: Response) => {
+	const file = requireImageFile(req.file);
+	const result = await ShipmentService.uploadDeliveryProof(
+		actor(req),
+		idParam(req),
+		file,
+	);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Delivery proof uploaded successfully",
+		data: result,
+	});
+});
+
 export const ShipmentController = {
 	create,
 	list,
@@ -168,5 +184,6 @@ export const ShipmentController = {
 	remove,
 	assign,
 	status,
+	deliveryProof,
 	cancel,
 };

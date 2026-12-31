@@ -18,4 +18,15 @@ export default {
 		process.env.PAYMENT_CHECKOUT_BASE_URL ??
 		"https://checkout.example.com/session",
 	payment_webhook_secret: process.env.PAYMENT_WEBHOOK_SECRET ?? "",
+	otp_expiry_minutes: Number(process.env.OTP_EXPIRY_MINUTES) || 5,
+	smtp_host: process.env.SMTP_HOST ?? "",
+	smtp_port: Number(process.env.SMTP_PORT) || 587,
+	smtp_user: process.env.SMTP_USER ?? "",
+	smtp_pass: process.env.SMTP_PASS ?? "",
+	smtp_from: process.env.SMTP_FROM ?? process.env.SMTP_USER ?? "",
+	google_client_id: process.env.GOOGLE_CLIENT_ID ?? "",
+	redis_url: process.env.REDIS_URL ?? "",
+	cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+	cloudinary_api_key: process.env.CLOUDINARY_API_KEY ?? "",
+	cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET ?? "",
 };
