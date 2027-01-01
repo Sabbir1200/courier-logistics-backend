@@ -139,7 +139,7 @@ const refreshToken = async (token: string, meta: SessionMeta = {}) => {
 	const data = parseRefreshToken(token);
 	const tokenHash = hashRefreshToken(token);
 
-	return serializable(async (tx) => {
+	const outcome = await serializable(async (tx) => {
 		const now = new Date();
 		const session = await tx.session.findFirst({
 			where: {
@@ -169,10 +169,12 @@ const refreshToken = async (token: string, meta: SessionMeta = {}) => {
 					data.userId,
 					{ sessionId: data.sessionId, revokedSessions: revoked.count },
 				);
-				throw new AppError(
-					httpStatus.UNAUTHORIZED,
-					"Refresh token reuse detected. All sessions have been revoked. Please log in again.",
-				);
+				// Return instead of throwing so the revocation commits.
+				return {
+					ok: false as const,
+					message:
+						"Refresh token reuse detected. All sessions have been revoked. Please log in again.",
+				};
 			}
 			throw new AppError(httpStatus.UNAUTHORIZED, "Invalid refresh token");
 		}
@@ -211,7 +213,12 @@ const refreshToken = async (token: string, meta: SessionMeta = {}) => {
 			config.jwt_refresh_expires_in,
 		);
 		const newAccessToken = jwtUtils.createToken(
-			{ ...payload, type: "access", sessionId: session.id },
+			{
+				...payload,
+				type: "access",
+				sessionId: session.id,
+				jti: randomUUID(),
+			},
 			config.jwt_access_secret,
 			config.jwt_access_expires_in,
 		);
@@ -227,11 +234,19 @@ const refreshToken = async (token: string, meta: SessionMeta = {}) => {
 		});
 
 		return {
+			ok: true as const,
 			accessToken: newAccessToken,
 			refreshToken: newRefreshToken,
-			sessionId: session.id,
 		};
 	});
+
+	if (!outcome.ok) {
+		throw new AppError(httpStatus.UNAUTHORIZED, outcome.message);
+	}
+	return {
+		accessToken: outcome.accessToken,
+		refreshToken: outcome.refreshToken,
+	};
 };
 
 /** Revokes the session for the current access token and/or refresh cookie. */

@@ -66,7 +66,7 @@ export const issueSession = async (user: TokenUser, meta: SessionMeta = {}) => {
 		config.jwt_refresh_expires_in,
 	);
 	const accessToken = jwtUtils.createToken(
-		{ ...payload, type: "access", sessionId },
+		{ ...payload, type: "access", sessionId, jti: randomUUID() },
 		config.jwt_access_secret,
 		config.jwt_access_expires_in,
 	);

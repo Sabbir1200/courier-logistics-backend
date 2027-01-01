@@ -13,12 +13,23 @@ scoped by role (customer → own shipments, courier → assigned shipments, admi
 | ------ | ------------------------------ | ------------------------------------------------------------------------------------- |
 | POST   | `/api/v1/auth/register`        | public (creates a CUSTOMER)                                                           |
 | POST   | `/api/v1/auth/login`           | public                                                                                |
-| POST   | `/api/v1/auth/refresh-token`   | refresh cookie                                                                        |
+| POST   | `/api/v1/auth/refresh-token`   | refresh cookie (or body `{ refreshToken }`) - rotates tokens                          |
 | GET    | `/api/v1/auth/me`              | any logged-in user                                                                    |
+| POST   | `/api/v1/auth/logout`          | any logged-in user - revokes current session and clears cookies                       |
+| POST   | `/api/v1/auth/logout-all`      | any logged-in user - revokes all own active sessions and clears cookies               |
+| GET    | `/api/v1/auth/sessions`        | any logged-in user - lists own active sessions                                        |
 | POST   | `/api/v1/auth/forgot-password` | public, body `{ email }` - sends 6-digit OTP by email                                 |
 | POST   | `/api/v1/auth/verify-otp`      | public, body `{ email, otp }`                                                         |
-| POST   | `/api/v1/auth/reset-password`  | public, body `{ email, otp, newPassword }` - OTP is single-use                        |
+| POST   | `/api/v1/auth/reset-password`  | public, body `{ email, otp, newPassword }` - OTP is single-use, revokes all sessions  |
 | POST   | `/api/v1/auth/google`          | public, body `{ idToken }` - verifies Google ID token, signs in or registers CUSTOMER |
+
+Login, registration and Google sign-in each create a tracked `sessions` row (IP, user-agent,
+expiry) storing only the SHA-256 hash of the refresh token. Every `refresh-token` call rotates
+both tokens in place (no duplicate sessions); replaying an old refresh token revokes all of that
+user's sessions and writes a `REFRESH_TOKEN_REUSE_DETECTED` audit entry. Access tokens are bound
+to their session and stop working immediately on logout, logout-all, password reset or reuse
+detection. `GET /api/v1/auth/sessions` returns only `id`, `ipAddress`, `userAgent`, `createdAt`,
+`expiresAt`, `lastUsedAt`, `current` — never tokens or hashes.
 
 Welcome email (`template/welcome.ejs`) is sent on registration and Google account creation;
 password-reset OTP email (`template/forgot-password.ejs`) is sent on forgot-password.
